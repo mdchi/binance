@@ -101,7 +101,7 @@ class BinanceOpeningCandleBot:
         self.min_body = float(os.getenv("MIN_BODY", "30.0"))
 
         # 7) TP y SL por ROI
-        self.take_profit_pct = float(os.getenv("TAKE_PROFIT_PCT", os.getenv("TP_ROI", "8.0")))
+        self.take_profit_pct = float(os.getenv("TAKE_PROFIT_PCT", os.getenv("TP_ROI", "10.0")))
         self.stop_loss_pct = float(os.getenv("STOP_LOSS_PCT", os.getenv("SL_ROI", "10.0")))
 
         # Estimación de comisión para comisiones de salida/entrada (0.05% taker Binance Futures)
@@ -804,8 +804,8 @@ class BinanceOpeningCandleBot:
 
     def check_exit_condition(self, current_price):
         """
-        6) TP = ROI 5%
-           SL = ROI -20%
+        7) TP = ROI 10%
+           SL = ROI -10%
         """
         if not self.current_position or self.entry_price <= 0:
             return False, None
@@ -816,11 +816,11 @@ class BinanceOpeningCandleBot:
         else:
             roi_pct = ((self.entry_price - current_price) / self.entry_price) * self.leverage * 100.0
 
-        # 6) TP = ROI 5%
+        # 7) TP = ROI 10%
         if roi_pct >= self.take_profit_pct:
             return True, f"TP alcanzado (ROI: +{roi_pct:.2f}% >= +{self.take_profit_pct:.2f}%)"
 
-        # 6) SL = ROI -20%
+        # 7) SL = ROI -10%
         if roi_pct <= -abs(self.stop_loss_pct):
             return True, f"SL alcanzado (ROI: {roi_pct:.2f}% <= -{abs(self.stop_loss_pct):.2f}%)"
 
@@ -1184,7 +1184,7 @@ class BinanceOpeningCandleBot:
                 )
 
                 # 4. Lógica de salidas:
-                # TP = ROI 5% | SL = ROI -20%
+                # TP = ROI 10% | SL = ROI -10%
                 should_close, close_reason = self.check_exit_condition(curr_price)
                 if active_pos and should_close:
                     self.close_position(curr_price, reason=close_reason)
