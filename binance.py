@@ -98,7 +98,6 @@ class BinanceOpeningCandleBot:
 
         self.strategy_name = os.getenv("STRATEGY_NAME", "Vela apertura")
         self.timeframe = os.getenv("TIMEFRAME", "1m")
-        self.min_body = float(os.getenv("MIN_BODY", "30.0"))
 
         # 7) TP y SL por ROI
         self.take_profit_pct = float(os.getenv("TAKE_PROFIT_PCT", os.getenv("TP_ROI", "10.0")))
@@ -688,22 +687,16 @@ class BinanceOpeningCandleBot:
 
                     logging.info(f"Vela apertura NYSE 1 min analizada -> Open: {candle['open']}, High: {candle['high']}, Low: {candle['low']}, Close: {candle['close']} | cuerpo: {cuerpo:.2f}, mechasup: {mechasup:.2f}, mechainf: {mechainf:.2f}")
 
-                    # 6) entrada en long = si la vela apertura analizada es una vela roja y cuerpo > 30
+                    # 6) entrada en long = si la vela apertura analizada es una vela roja
                     if candle["close"] < candle["open"]:
                         candle["color"] = "roja"
-                        if cuerpo > self.min_body:
-                            signal = "LONG"
-                            logging.info(f"Señal LONG confirmada: Vela ROJA con cuerpo {cuerpo:.2f} > {self.min_body:.0f}.")
-                        else:
-                            logging.info(f"Sin entrada: Vela ROJA pero cuerpo {cuerpo:.2f} <= {self.min_body:.0f}.")
-                    # 6) entrada en short = si la vela apertura analizada es una vela verde y cuerpo > 30
+                        signal = "LONG"
+                        logging.info(f"Señal LONG confirmada: Vela ROJA (cuerpo: {cuerpo:.2f}).")
+                    # 6) entrada en short = si la vela apertura analizada es una vela verde
                     elif candle["close"] > candle["open"]:
                         candle["color"] = "verde"
-                        if cuerpo > self.min_body:
-                            signal = "SHORT"
-                            logging.info(f"Señal SHORT confirmada: Vela VERDE con cuerpo {cuerpo:.2f} > {self.min_body:.0f}.")
-                        else:
-                            logging.info(f"Sin entrada: Vela VERDE pero cuerpo {cuerpo:.2f} <= {self.min_body:.0f}.")
+                        signal = "SHORT"
+                        logging.info(f"Señal SHORT confirmada: Vela VERDE (cuerpo: {cuerpo:.2f}).")
                     else:
                         candle["color"] = "doji"
                         logging.info(f"Vela de apertura NYSE doji neutral ({candle['open']} == {candle['close']}). No se entra.")
@@ -1077,7 +1070,7 @@ class BinanceOpeningCandleBot:
         # linea 4: dias y horarios que se aplica la estrategia
         lines.append("dias y horarios: Lunes a Viernes dias habiles de bolsa de New York a las 09:30 hs (horario New York por la mañana)")
         # linea 5: reglas detalladas de la estrategia
-        lines.append(f"reglas: Vela apertura 1 min | roja y cuerpo > {self.min_body:.0f} -> LONG | verde y cuerpo > {self.min_body:.0f} -> SHORT | TP: ROI {self.take_profit_pct:.1f}% | SL: ROI -{self.stop_loss_pct:.1f}% | maximo 1 entrada")
+        lines.append(f"reglas: Vela apertura 1 min | roja -> LONG | verde -> SHORT | TP: ROI {self.take_profit_pct:.1f}% | SL: ROI -{self.stop_loss_pct:.1f}% | maximo 1 entrada")
         # linea 6: espacio (no linea horizontal)
         lines.append("")
 
@@ -1192,7 +1185,7 @@ class BinanceOpeningCandleBot:
 
                 # 5. Lógica de entradas:
                 # 3) Máximo 1 entrada a la vez
-                # 6) Vela roja y cuerpo > 30 -> LONG | Vela verde y cuerpo > 30 -> SHORT | Monto 90%
+                # 6) Vela roja -> LONG | Vela verde -> SHORT | Monto 90%
                 if active_pos is None and strat_data["signal"]:
                     sig = strat_data["signal"]
                     candle = strat_data.get("candle_info")
