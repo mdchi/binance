@@ -72,23 +72,23 @@ finally:
 
 
 class BinanceOpeningCandleBot:
-    # Columnas en 1 línea para 2datos.txt (alineadas a la izquierda, comprimidas al mínimo, sin líneas de tabla)
-    # (nombre de columna, ancho mínimo de columna)
+    # Columnas en 2 líneas para 2datos.txt (alineadas a la izquierda, comprimidas al máximo, sin líneas de tabla)
+    # (cabecera línea 1, cabecera línea 2, ancho mínimo de columna)
     DATA_COLUMNS = [
-        ("fecha", 10),
-        ("hora", 8),
-        ("verde/roja", 10),
-        ("cuerpo", 7),
-        ("mechasup", 8),
-        ("mechainf", 8),
-        ("compra/venta", 12),
-        ("duracion operacion", 18),
-        ("% ganancia maximo", 17),
-        ("% perdida maximo", 16),
-        ("PnL usdt", 8),
-        ("PnL total usdt", 14),
-        ("PnL btc", 7),
-        ("PnL total btc", 13),
+        ("fecha", "", 10),
+        ("hora", "", 8),
+        ("verde/", "roja", 6),
+        ("cuerpo", "", 7),
+        ("mecha", "sup", 7),
+        ("mecha", "inf", 7),
+        ("compra/", "venta", 7),
+        ("duracion", "operacion", 9),
+        ("% ganancia", "maximo", 10),
+        ("% perdida", "maximo", 9),
+        ("PnL", "usdt", 8),
+        ("PnL total", "usdt", 9),
+        ("PnL", "btc", 7),
+        ("PnL total", "btc", 9),
     ]
 
     def __init__(self, skip_init=False):
@@ -184,27 +184,34 @@ class BinanceOpeningCandleBot:
         if not skip_init:
             self._initialize_client()
 
-    def _header_line(self):
-        return " ".join(col[0].ljust(col[1]) for col in self.DATA_COLUMNS).rstrip() + "\n"
+    def _header_lines(self):
+        h1 = " ".join(col[0].ljust(col[2]) for col in self.DATA_COLUMNS).rstrip()
+        h2 = " ".join(col[1].ljust(col[2]) for col in self.DATA_COLUMNS).rstrip()
+        return [h1, h2]
+
+    def _header_text(self):
+        return "\n".join(self._header_lines()) + "\n"
 
     def _init_data_file(self):
-        """DETALLES 5: Inicializa 2datos.txt con cabecera en 1 línea alineada a la izquierda y sin líneas de tabla."""
-        h_line = self._header_line()
+        """DETALLES 5: Inicializa 2datos.txt con cabecera en 2 líneas alineada a la izquierda y sin líneas de tabla."""
+        h_text = self._header_text()
         if not os.path.exists(self.data_file_path) or os.path.getsize(self.data_file_path) == 0:
             try:
                 with open(self.data_file_path, "w", encoding="utf-8") as f:
-                    f.write(h_line)
+                    f.write(h_text)
             except Exception as e:
                 logging.error(f"Error inicializando {self.data_file_path}: {e}")
             return
 
-        # Si el archivo existente solo tiene una cabecera previa (sin datos), actualizar a la cabecera actual
+        # Si el archivo existente no tiene registros de operaciones aún, actualizar a la cabecera de 2 líneas
         try:
             with open(self.data_file_path, "r", encoding="utf-8") as f:
-                non_empty = [ln for ln in f.readlines() if ln.strip()]
-            if len(non_empty) == 1 and non_empty[0].strip().startswith("fecha") and non_empty[0].strip() != h_line.strip():
+                content = f.read()
+            non_empty = [ln for ln in content.splitlines() if ln.strip()]
+            has_data_rows = any(ln.strip()[0].isdigit() for ln in non_empty)
+            if not has_data_rows and content != h_text:
                 with open(self.data_file_path, "w", encoding="utf-8") as f:
-                    f.write(h_line)
+                    f.write(h_text)
         except Exception as e:
             logging.warning(f"No se pudo verificar cabecera de {self.data_file_path}: {e}")
 
@@ -223,13 +230,13 @@ class BinanceOpeningCandleBot:
 
             for line in lines:
                 stripped = line.strip()
-                if not stripped or stripped.startswith("fecha") or stripped.startswith("dia"):
+                if not stripped or not stripped[0].isdigit():
                     continue
 
                 parts = []
                 pos = 0
                 for col in self.DATA_COLUMNS:
-                    w = col[1]
+                    w = col[2]
                     val = line[pos:pos + w].strip() if pos < len(line) else ""
                     parts.append(val)
                     pos += w + 1
@@ -1182,7 +1189,7 @@ class BinanceOpeningCandleBot:
             pnl_total_btc_str,
         ]
 
-        line = " ".join(val.ljust(col[1]) for val, col in zip(row, self.DATA_COLUMNS)).rstrip() + "\n"
+        line = " ".join(val.ljust(col[2]) for val, col in zip(row, self.DATA_COLUMNS)).rstrip() + "\n"
 
         try:
             with open(self.data_file_path, "a", encoding="utf-8") as f:
@@ -1192,23 +1199,25 @@ class BinanceOpeningCandleBot:
             logging.error(f"Error escribiendo en {self.data_file_path}: {e}")
 
     def get_recent_data_lines(self, limit=10):
-        """Obtiene la cabecera de 2datos.txt y los últimos `limit` registros."""
-        header = self._header_line().rstrip("\r\n")
+        """Obtiene la cabecera de 2datos.txt (2 líneas) y los últimos `limit` registros."""
+        default_headers = self._header_lines()
         if not os.path.exists(self.data_file_path):
-            return [header]
+            return default_headers
 
         try:
             with open(self.data_file_path, "r", encoding="utf-8") as f:
                 raw_lines = [ln.rstrip("\r\n") for ln in f.readlines() if ln.strip()]
             if not raw_lines:
-                return [header]
+                return default_headers
 
-            file_header = raw_lines[0] if raw_lines[0].lstrip().startswith("fecha") else header
-            rows = [ln for ln in raw_lines[1:] if not ln.lstrip().startswith("fecha")]
-            return [file_header] + rows[-limit:]
+            header_lines = [ln for ln in raw_lines if not ln.lstrip()[0].isdigit()]
+            if not header_lines:
+                header_lines = default_headers
+            rows = [ln for ln in raw_lines if ln.lstrip()[0].isdigit()]
+            return header_lines + rows[-limit:]
         except Exception as e:
             logging.warning(f"No se pudo leer {self.data_file_path} para pantalla: {e}")
-            return [header]
+            return default_headers
 
     def build_screen_lines(self, strat_data, roi_pct, dur_secs):
         """
