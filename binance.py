@@ -72,23 +72,23 @@ finally:
 
 
 class BinanceOpeningCandleBot:
-    # Columnas en 1 línea para 2datos.txt (alineadas a la izquierda, sin líneas de tabla)
-    # (nombre de columna, ancho de columna)
+    # Columnas en 1 línea para 2datos.txt (alineadas a la izquierda, comprimidas al mínimo, sin líneas de tabla)
+    # (nombre de columna, ancho mínimo de columna)
     DATA_COLUMNS = [
-        ("fecha", 12),
-        ("hora", 10),
-        ("verde/roja", 12),
-        ("cuerpo", 10),
-        ("mechasup", 10),
-        ("mechainf", 10),
-        ("compra/venta", 14),
-        ("duracion operacion", 20),
-        ("% ganancia maximo", 19),
-        ("% perdida maximo", 18),
-        ("PnL usdt", 16),
-        ("PnL total usdt", 16),
-        ("PnL btc", 16),
-        ("PnL total btc", 16),
+        ("fecha", 10),
+        ("hora", 8),
+        ("verde/roja", 10),
+        ("cuerpo", 7),
+        ("mechasup", 8),
+        ("mechainf", 8),
+        ("compra/venta", 12),
+        ("duracion operacion", 18),
+        ("% ganancia maximo", 17),
+        ("% perdida maximo", 16),
+        ("PnL usdt", 8),
+        ("PnL total usdt", 14),
+        ("PnL btc", 7),
+        ("PnL total btc", 13),
     ]
 
     def __init__(self, skip_init=False):
@@ -185,7 +185,7 @@ class BinanceOpeningCandleBot:
             self._initialize_client()
 
     def _header_line(self):
-        return "  ".join(col[0].ljust(col[1]) for col in self.DATA_COLUMNS).rstrip() + "\n"
+        return " ".join(col[0].ljust(col[1]) for col in self.DATA_COLUMNS).rstrip() + "\n"
 
     def _init_data_file(self):
         """DETALLES 5: Inicializa 2datos.txt con cabecera en 1 línea alineada a la izquierda y sin líneas de tabla."""
@@ -198,11 +198,11 @@ class BinanceOpeningCandleBot:
                 logging.error(f"Error inicializando {self.data_file_path}: {e}")
             return
 
-        # Si el archivo existente solo tiene la cabecera antigua (sin datos), actualizar a la cabecera Spot
+        # Si el archivo existente solo tiene una cabecera previa (sin datos), actualizar a la cabecera actual
         try:
             with open(self.data_file_path, "r", encoding="utf-8") as f:
                 non_empty = [ln for ln in f.readlines() if ln.strip()]
-            if len(non_empty) == 1 and non_empty[0].strip().startswith("fecha") and "compra/venta" not in non_empty[0]:
+            if len(non_empty) == 1 and non_empty[0].strip().startswith("fecha") and non_empty[0].strip() != h_line.strip():
                 with open(self.data_file_path, "w", encoding="utf-8") as f:
                     f.write(h_line)
         except Exception as e:
@@ -232,7 +232,7 @@ class BinanceOpeningCandleBot:
                     w = col[1]
                     val = line[pos:pos + w].strip() if pos < len(line) else ""
                     parts.append(val)
-                    pos += w + 2
+                    pos += w + 1
 
                 if len(parts) < 14:
                     continue
@@ -1160,10 +1160,10 @@ class BinanceOpeningCandleBot:
         gain_max_str = f"+{max_gain_pct:.2f}%"
         loss_max_str = f"{max_loss_pct:.2f}%" if max_loss_pct <= 0 else f"-{max_loss_pct:.2f}%"
 
-        pnl_usdt_str = f"+{pnl_usdt:.2f} USDT" if pnl_usdt >= 0 else f"{pnl_usdt:.2f} USDT"
-        pnl_total_usdt_str = f"+{pnl_total_usdt:.2f} USDT" if pnl_total_usdt >= 0 else f"{pnl_total_usdt:.2f} USDT"
-        pnl_btc_str = f"+{pnl_btc:.4f} BTC" if pnl_btc >= 0 else f"{pnl_btc:.4f} BTC"
-        pnl_total_btc_str = f"+{pnl_total_btc:.4f} BTC" if pnl_total_btc >= 0 else f"{pnl_total_btc:.4f} BTC"
+        pnl_usdt_str = f"+{pnl_usdt:.2f}" if pnl_usdt >= 0 else f"{pnl_usdt:.2f}"
+        pnl_total_usdt_str = f"+{pnl_total_usdt:.2f}" if pnl_total_usdt >= 0 else f"{pnl_total_usdt:.2f}"
+        pnl_btc_str = f"+{pnl_btc:.4f}" if pnl_btc >= 0 else f"{pnl_btc:.4f}"
+        pnl_total_btc_str = f"+{pnl_total_btc:.4f}" if pnl_total_btc >= 0 else f"{pnl_total_btc:.4f}"
 
         row = [
             fecha_str,
@@ -1182,7 +1182,7 @@ class BinanceOpeningCandleBot:
             pnl_total_btc_str,
         ]
 
-        line = "  ".join(val.ljust(col[1]) for val, col in zip(row, self.DATA_COLUMNS)).rstrip() + "\n"
+        line = " ".join(val.ljust(col[1]) for val, col in zip(row, self.DATA_COLUMNS)).rstrip() + "\n"
 
         try:
             with open(self.data_file_path, "a", encoding="utf-8") as f:
