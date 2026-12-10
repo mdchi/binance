@@ -87,7 +87,7 @@ class BinanceOpeningCandleBot:
         ("% perdida", "maximo", 9),
         ("PnL", "usdt", 8),
         ("PnL total", "usdt", 9),
-        ("PnL", "btc", 7),
+        ("PnL", "btc", 9),
         ("PnL total", "btc", 9),
     ]
 
@@ -253,7 +253,7 @@ class BinanceOpeningCandleBot:
                     pnl_btc_val = float(pnl_btc_str) if pnl_btc_str else 0.0
 
                     self.cumulative_pnl_usdt = round(self.cumulative_pnl_usdt + pnl_usdt_val, 2)
-                    self.cumulative_pnl_btc = round(self.cumulative_pnl_btc + pnl_btc_val, 4)
+                    self.cumulative_pnl_btc = round(self.cumulative_pnl_btc + pnl_btc_val, 6)
 
                     if op_type == "venta":
                         is_win = pnl_btc_val >= 0
@@ -1081,12 +1081,12 @@ class BinanceOpeningCandleBot:
 
         _, usdt_total_after, _, btc_total_after = self.get_spot_balances(force=True)
 
-        # 5) PnL usdt (2 decimales) y PnL btc (4 decimales)
+        # 5) PnL usdt (2 decimales) y PnL btc (6 decimales)
         pnl_usdt = round(usdt_total_after - self.usdt_before_entry, 2)
-        pnl_btc = round(btc_total_after - self.btc_before_entry, 4)
+        pnl_btc = round(btc_total_after - self.btc_before_entry, 6)
 
         self.cumulative_pnl_usdt = round(self.cumulative_pnl_usdt + pnl_usdt, 2)
-        self.cumulative_pnl_btc = round(self.cumulative_pnl_btc + pnl_btc, 4)
+        self.cumulative_pnl_btc = round(self.cumulative_pnl_btc + pnl_btc, 6)
 
         self._record_trade_data(
             exit_time=exit_time,
@@ -1169,8 +1169,8 @@ class BinanceOpeningCandleBot:
 
         pnl_usdt_str = f"+{pnl_usdt:.2f}" if pnl_usdt >= 0 else f"{pnl_usdt:.2f}"
         pnl_total_usdt_str = f"+{pnl_total_usdt:.2f}" if pnl_total_usdt >= 0 else f"{pnl_total_usdt:.2f}"
-        pnl_btc_str = f"+{pnl_btc:.4f}" if pnl_btc >= 0 else f"{pnl_btc:.4f}"
-        pnl_total_btc_str = f"+{pnl_total_btc:.4f}" if pnl_total_btc >= 0 else f"{pnl_total_btc:.4f}"
+        pnl_btc_str = f"+{pnl_btc:.6f}" if pnl_btc >= 0 else f"{pnl_btc:.6f}"
+        pnl_total_btc_str = f"+{pnl_total_btc:.6f}" if pnl_total_btc >= 0 else f"{pnl_total_btc:.6f}"
 
         row = [
             fecha_str,
@@ -1260,12 +1260,10 @@ class BinanceOpeningCandleBot:
             # Detalles 2: Formato de cabecera
             "BOT DE TRADING AUTOMATICO BINANCE - ESTRATEGIA VELA APERTURA",
             f"simbolo: {self.symbol} | modo: {self.mode}",
-            f"saldo spot usdt: {usdt_total:.2f} USDT | saldo spot btc: {btc_total:.4f} BTC",
+            f"saldo spot usdt: {usdt_total:.2f} USDT | saldo spot btc: {btc_total:.6f} BTC",
             "dias y horarios: Lunes a Viernes dias habiles de bolsa de New York a las 09:30 hs (horario New York por la mañana)",
-            (
-                f"reglas: Vela apertura 1 min | roja -> comprar btc con total usdt, limit vender total btc ROI +{self.take_profit_pct:.1f}%/-{self.stop_loss_pct:.1f}% | "
-                f"verde -> vender total btc, limit comprar btc con total usdt ROI +{self.take_profit_pct:.1f}%/-{self.stop_loss_pct:.1f}% | max 1 compra a la vez"
-            ),
+            f"reglas: Vela apertura 1 min | max 1 compra a la vez | roja -> comprar btc con total usdt, limit vender total btc (ROI +{self.take_profit_pct:.1f}% / -{self.stop_loss_pct:.1f}%)",
+            f"        verde -> vender total btc obteniendo usdt, limit comprar btc con total usdt (ROI +{self.take_profit_pct:.1f}% / -{self.stop_loss_pct:.1f}%)",
             "",
             # Detalles 3: Formato del estado actual para estrategia
             f"nombre de estrategia: {strat_data['strategy_name']}",
