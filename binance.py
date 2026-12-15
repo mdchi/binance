@@ -780,8 +780,8 @@ class BinanceOpeningCandleBot:
 
     def check_exit_condition(self, current_price):
         """
-        7) TP = ROI 10%
-           SL = ROI -10%
+        7) TP = ROI 16%
+           SL = ROI -24%
         """
         if not self.current_position or self.entry_price <= 0:
             return False, None
@@ -792,11 +792,11 @@ class BinanceOpeningCandleBot:
         else:
             roi_pct = ((self.entry_price - current_price) / self.entry_price) * self.leverage * 100.0
 
-        # 7) TP = ROI 10%
+        # 7) TP = ROI 16%
         if roi_pct >= self.take_profit_pct:
             return True, f"TP alcanzado (ROI: +{roi_pct:.2f}% >= +{self.take_profit_pct:.2f}%)"
 
-        # 7) SL = ROI -10%
+        # 7) SL = ROI -24%
         if roi_pct <= -abs(self.stop_loss_pct):
             return True, f"SL alcanzado (ROI: {roi_pct:.2f}% <= -{abs(self.stop_loss_pct):.2f}%)"
 
@@ -1041,7 +1041,7 @@ class BinanceOpeningCandleBot:
         lines.append("dias y horarios: Lunes a Viernes dias habiles de bolsa de New York a las 09:30 hs (horario New York por la mañana)")
         # linea 5 y 6: reglas detalladas de la estrategia (en 2 lineas)
         lines.append(f"reglas: Vela apertura 1 min | roja -> LONG (limit) | verde -> SHORT (limit) | maximo 1 entrada a la vez")
-        lines.append(f"        TP: ROI {self.take_profit_pct:.1f}% | SL: ROI -{self.stop_loss_pct:.1f}% | No entrar en caso de corte de luz")
+        lines.append(f"        TP: ROI {self.take_profit_pct:.0f}% | SL: ROI -{self.stop_loss_pct:.0f}% | No entrar en caso de corte de luz")
         # linea 7: espacio (no linea horizontal)
         lines.append("")
 
