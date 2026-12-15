@@ -96,7 +96,7 @@ class BinanceOpeningCandleBot:
         self.timeframe = os.getenv("TIMEFRAME", "1m")
 
         # 7) TP y SL por ROI
-        self.take_profit_pct = float(os.getenv("TAKE_PROFIT_PCT", os.getenv("TP_ROI", "12.0")))
+        self.take_profit_pct = float(os.getenv("TAKE_PROFIT_PCT", os.getenv("TP_ROI", "16.0")))
         self.stop_loss_pct = float(os.getenv("STOP_LOSS_PCT", os.getenv("SL_ROI", "24.0")))
 
         # Estimación de comisión para comisiones de salida/entrada (0.05% taker Binance Futures)
